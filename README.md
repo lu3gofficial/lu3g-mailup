@@ -18,7 +18,7 @@ Fa parte dei plugin LU3G gestiti da [LU3G Hub](https://github.com/lu3gofficial/l
 | Impostazione | Cosa fa |
 | --- | --- |
 | Lista | Lista MailUp in cui iscrivere il contatto |
-| Gruppo | Facoltativo, deve appartenere alla lista |
+| Gruppo | Facoltativo: il menu mostra solo i gruppi della lista scelta |
 | Double opt-in | MailUp manda l'email di conferma; il contatto resta "in attesa" finché non conferma |
 | ID campo email | Obbligatorio, di solito `email` |
 | ID campo nome contatto | Facoltativo, va nel nome del contatto |

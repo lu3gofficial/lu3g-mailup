@@ -46,9 +46,9 @@ final class LU3G_MU_Subscriber {
 		}
 
 		// 3. lista e gruppo
-		$group = (int) $get( 'lu3g_mu_group', 0 );
 		$list  = (int) $get( 'lu3g_mu_list', 0 );
-		if ( ! $list && ! $group ) {
+		$group = (int) $get( 'lu3g_mu_group_' . $list, 0 ); // il menu Gruppo della lista scelta
+		if ( ! $list ) {
 			return array( 'action' => 'error', 'message' => 'Nessuna lista MailUp scelta nell\'azione del form.' );
 		}
 		if ( $group && $list ) {

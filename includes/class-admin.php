@@ -205,7 +205,11 @@ final class LU3G_MU_Admin {
 									foreach ( $list['groups'] as $group ) {
 										$names[] = esc_html( $group['name'] ) . ' <code>#' . (int) $group['id'] . '</code>';
 									}
-									echo $names ? implode( ', ', $names ) : '—'; // phpcs:ignore WordPress.Security.EscapeOutput
+									if ( $names ) {
+										echo '<details><summary>' . count( $names ) . ' gruppi</summary><p>' . implode( '<br>', $names ) . '</p></details>'; // phpcs:ignore WordPress.Security.EscapeOutput
+									} else {
+										echo '—';
+									}
 								}
 								?>
 							</td>

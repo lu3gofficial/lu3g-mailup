@@ -39,7 +39,6 @@ class LU3G_MailUp_Form_Action extends Action_Base {
 		);
 
 		$lists  = LU3G_MU_Settings::list_options();
-		$groups = LU3G_MU_Settings::group_options();
 		$fields = LU3G_MU_Settings::field_options();
 
 		if ( ! $lists ) {
@@ -63,16 +62,20 @@ class LU3G_MailUp_Form_Action extends Action_Base {
 			)
 		);
 
-		$widget->add_control(
-			'lu3g_mu_group',
-			array(
-				'label'       => 'Gruppo',
-				'type'        => Controls_Manager::SELECT,
-				'options'     => array( '' => 'Nessun gruppo' ) + $groups,
-				'default'     => '',
-				'description' => 'Facoltativo. Deve appartenere alla lista scelta.',
-			)
-		);
+		// Un menu Gruppo per ogni lista, visibile solo quando quella lista è scelta: così si vedono solo i suoi gruppi.
+		foreach ( LU3G_MU_Settings::groups_by_list() as $list_id => $list_groups ) {
+			$widget->add_control(
+				'lu3g_mu_group_' . $list_id,
+				array(
+					'label'       => 'Gruppo',
+					'type'        => Controls_Manager::SELECT,
+					'options'     => array( '' => 'Nessun gruppo' ) + $list_groups,
+					'default'     => '',
+					'description' => 'Facoltativo. ' . count( $list_groups ) . ' gruppi in questa lista.',
+					'condition'   => array( 'lu3g_mu_list' => (string) $list_id ),
+				)
+			);
+		}
 
 		$widget->add_control(
 			'lu3g_mu_confirm',
@@ -214,8 +217,10 @@ class LU3G_MailUp_Form_Action extends Action_Base {
 
 	/** Liste e gruppi sono dell'account di questo sito: non si portano in un altro sito con l'esportazione. */
 	public function on_export( $element ) {
-		foreach ( array( 'lu3g_mu_list', 'lu3g_mu_group', 'lu3g_mu_fields' ) as $key ) {
-			unset( $element['settings'][ $key ] );
+		foreach ( array_keys( (array) ( $element['settings'] ?? array() ) ) as $key ) {
+			if ( 'lu3g_mu_list' === $key || 'lu3g_mu_fields' === $key || 0 === strpos( $key, 'lu3g_mu_group_' ) ) {
+				unset( $element['settings'][ $key ] );
+			}
 		}
 		return $element;
 	}

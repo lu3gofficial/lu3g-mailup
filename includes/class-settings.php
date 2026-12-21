@@ -152,13 +152,16 @@ final class LU3G_MU_Settings {
 		return $out;
 	}
 
-	/** id gruppo => "Lista › Gruppo". */
-	public static function group_options() {
+	/** id lista => ( id gruppo => nome ), in ordine alfabetico. */
+	public static function groups_by_list() {
 		$out = array();
 		foreach ( self::catalog()['lists'] as $list ) {
+			$groups = array();
 			foreach ( (array) $list['groups'] as $group ) {
-				$out[ (string) $group['id'] ] = $list['name'] . ' › ' . $group['name'] . ' (#' . $group['id'] . ')';
+				$groups[ (string) $group['id'] ] = $group['name'] . ' (#' . $group['id'] . ')';
 			}
+			natcasesort( $groups );
+			$out[ (string) $list['id'] ] = $groups;
 		}
 		return $out;
 	}
