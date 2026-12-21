@@ -16,6 +16,7 @@ final class LU3G_MU_Admin {
 		add_action( 'admin_post_lu3g_mu_save', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_lu3g_mu_sync', array( __CLASS__, 'handle_sync' ) );
 		add_action( 'admin_post_lu3g_mu_forget', array( __CLASS__, 'handle_forget' ) );
+		add_action( 'wp_ajax_lu3g_mu_sync_groups', array( __CLASS__, 'ajax_sync_groups' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LU3G_MU_FILE ), array( __CLASS__, 'action_links' ) );
 	}
@@ -68,24 +69,53 @@ final class LU3G_MU_Admin {
 		self::sync_and_redirect();
 	}
 
+	/**
+	 * Primo passo: liste e campi, in una richiesta breve. I gruppi li legge poi la pagina, una lista alla volta
+	 * (ajax_sync_groups), così nessuna richiesta supera il limite di tempo del server.
+	 */
 	private static function sync_and_redirect() {
 		LU3G_MU_Settings::clear_token(); // la prova parte sempre da un login nuovo
-		$result = LU3G_MU_Api::sync_catalog();
+		$result = LU3G_MU_Api::sync_lists_and_fields();
 		if ( is_wp_error( $result ) ) {
-			set_transient( 'lu3g_mu_flash', array( 'error', $result->get_error_message() ), 60 );
-			update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => 'error', 'message' => $result->get_error_message() ), false );
+			self::record_sync( 'error', $result->get_error_message() );
 		} else {
-			list( $lists, $groups, $fields ) = $result;
+			list( $lists, $fields ) = $result;
 			if ( 0 === $lists ) {
-				set_transient( 'lu3g_mu_flash', array( 'error', 'Connessione riuscita, ma MailUp non ha restituito nessuna lista. Di solito l\'utente usato per l\'API non ha accesso alle liste: in MailUp dagli i permessi sulle liste (o usa l\'utente amministratore) e riprova.' ), 60 );
+				self::record_sync( 'error', 'Connessione riuscita, ma MailUp non ha restituito nessuna lista. Di solito l\'utente usato per l\'API non ha accesso alle liste: in MailUp dagli i permessi sulle liste (o usa l\'utente amministratore) e riprova.' );
 			} else {
-				set_transient( 'lu3g_mu_flash', array( 'success', sprintf( 'Connessione riuscita: %d liste, %d gruppi e %d campi caricati.', $lists, $groups, $fields ) ), 60 );
+				self::record_sync( 'success', sprintf( 'Connessione riuscita: %d liste e %d campi letti.', $lists, $fields ) );
 			}
-			$flash = get_transient( 'lu3g_mu_flash' );
-			update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => $flash ? $flash[0] : 'success', 'message' => $flash ? $flash[1] : '' ), false );
 		}
 		wp_safe_redirect( self::url() );
 		exit;
+	}
+
+	private static function record_sync( $type, $message ) {
+		set_transient( 'lu3g_mu_flash', array( $type, $message ), 60 );
+		update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => $type, 'message' => $message ), false );
+	}
+
+	/** Secondo passo, chiamato dalla pagina: i gruppi di una lista. */
+	public static function ajax_sync_groups() {
+		if ( ! current_user_can( 'manage_options' ) || ! check_ajax_referer( 'lu3g_mu_groups', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => 'Permesso negato: ricarica la pagina.' ), 403 );
+		}
+		$list_id = isset( $_POST['list'] ) ? absint( $_POST['list'] ) : 0;
+		$count   = LU3G_MU_Api::sync_groups( $list_id );
+		if ( is_wp_error( $count ) ) {
+			$message = 'Gruppi della lista #' . $list_id . ': ' . $count->get_error_message();
+			update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => 'error', 'message' => $message ), false );
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+		if ( ! LU3G_MU_Settings::lists_missing_groups() ) {
+			$catalog = LU3G_MU_Settings::catalog();
+			$groups  = 0;
+			foreach ( $catalog['lists'] as $list ) {
+				$groups += count( (array) $list['groups'] );
+			}
+			update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => 'success', 'message' => sprintf( 'Connessione riuscita: %d liste, %d gruppi e %d campi caricati.', count( $catalog['lists'] ), $groups, count( $catalog['fields'] ) ) ), false );
+		}
+		wp_send_json_success( array( 'groups' => $count ) );
 	}
 
 	public static function handle_forget() {
@@ -168,11 +198,15 @@ final class LU3G_MU_Admin {
 							<td><?php echo esc_html( $list['name'] ); ?> <code>#<?php echo (int) $list['id']; ?></code></td>
 							<td>
 								<?php
-								$names = array();
-								foreach ( $list['groups'] as $group ) {
-									$names[] = esc_html( $group['name'] ) . ' <code>#' . (int) $group['id'] . '</code>';
+								if ( ! is_array( $list['groups'] ) ) {
+									echo '<em class="lu3g-mu-pending" data-list="' . (int) $list['id'] . '">da leggere…</em>';
+								} else {
+									$names = array();
+									foreach ( $list['groups'] as $group ) {
+										$names[] = esc_html( $group['name'] ) . ' <code>#' . (int) $group['id'] . '</code>';
+									}
+									echo $names ? implode( ', ', $names ) : '—'; // phpcs:ignore WordPress.Security.EscapeOutput
 								}
-								echo $names ? implode( ', ', $names ) : '—'; // phpcs:ignore WordPress.Security.EscapeOutput
 								?>
 							</td>
 						</tr>
@@ -180,6 +214,53 @@ final class LU3G_MU_Admin {
 					</tbody>
 				</table>
 				<p><?php echo (int) count( $catalog['fields'] ); ?> campi del contatto disponibili per la mappatura.</p>
+				<?php $missing = LU3G_MU_Settings::lists_missing_groups(); ?>
+				<?php if ( $missing ) : ?>
+					<p id="lu3g-mu-progress"><strong>Lettura dei gruppi: 0 di <?php echo (int) count( $missing ); ?> liste…</strong> Lascia aperta la pagina.</p>
+					<script>
+					( function () {
+						var ids = <?php echo wp_json_encode( array_values( $missing ) ); ?>;
+						var nonce = <?php echo wp_json_encode( wp_create_nonce( 'lu3g_mu_groups' ) ); ?>;
+						var ajax = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>;
+						var progress = document.getElementById( 'lu3g-mu-progress' );
+						var done = 0;
+						function show( text, error ) {
+							progress.textContent = text;
+							progress.style.color = error ? '#b32d2e' : '';
+							progress.style.fontWeight = '600';
+						}
+						function next() {
+							if ( done >= ids.length ) {
+								show( 'Gruppi letti per tutte le ' + ids.length + ' liste. Ricarico la pagina…' );
+								window.location.reload();
+								return;
+							}
+							var body = new FormData();
+							body.append( 'action', 'lu3g_mu_sync_groups' );
+							body.append( 'nonce', nonce );
+							body.append( 'list', ids[ done ] );
+							fetch( ajax, { method: 'POST', body: body, credentials: 'same-origin' } )
+								.then( function ( r ) {
+									return r.json().catch( function () { throw new Error( 'risposta non valida dal server (HTTP ' + r.status + ')' ); } );
+								} )
+								.then( function ( json ) {
+									if ( ! json || ! json.success ) {
+										throw new Error( json && json.data && json.data.message ? json.data.message : 'errore sconosciuto' );
+									}
+									var cell = document.querySelector( '.lu3g-mu-pending[data-list="' + ids[ done ] + '"]' );
+									if ( cell ) { cell.textContent = json.data.groups + ' gruppi'; }
+									done++;
+									show( 'Lettura dei gruppi: ' + done + ' di ' + ids.length + ' liste… Lascia aperta la pagina.' );
+									next();
+								} )
+								.catch( function ( e ) {
+									show( 'Lettura dei gruppi interrotta: ' + e.message + ' Ricarica la pagina per riprendere da dove si è fermata.', true );
+								} );
+						}
+						next();
+					} )();
+					</script>
+				<?php endif; ?>
 			<?php else : ?>
 				<p>Nessuna lista caricata: salva le credenziali e prova la connessione.</p>
 			<?php endif; ?>

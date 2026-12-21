@@ -49,7 +49,7 @@ final class LU3G_MU_Api {
 		$response = wp_remote_post(
 			self::TOKEN_URL,
 			array(
-				'timeout' => 15,
+				'timeout' => 10,
 				'headers' => array(
 					'Authorization' => 'Basic ' . base64_encode( $c['client_id'] . ':' . $c['client_secret'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 					'Accept'        => 'application/json',
@@ -85,7 +85,7 @@ final class LU3G_MU_Api {
 		$url  = self::BASE_URL . $path . ( $query ? '?' . http_build_query( $query ) : '' );
 		$args = array(
 			'method'  => $method,
-			'timeout' => 15,
+			'timeout' => 10,
 			'headers' => array(
 				'Authorization' => 'Bearer ' . $token,
 				'Accept'        => 'application/json',
@@ -150,38 +150,25 @@ final class LU3G_MU_Api {
 	/* ------------------------------------------------------------------ elenco dell'account */
 
 	/**
-	 * Legge liste, gruppi e campi dell'account e li salva per i menu di Elementor.
-	 * Restituisce array( liste, gruppi, campi ) contati, oppure WP_Error.
+	 * Primo passo della lettura dell'account: liste e campi (poche chiamate). I gruppi si leggono dopo, una lista per
+	 * richiesta (sync_groups), così su account con tante liste nessuna richiesta dura abbastanza da far scattare il
+	 * limite di tempo del server. Restituisce array( liste, campi ) contati, oppure WP_Error.
 	 */
-	public static function sync_catalog() {
+	public static function sync_lists_and_fields() {
 		$raw_lists = self::all_items( '/Console/User/Lists' );
 		if ( is_wp_error( $raw_lists ) ) {
 			return $raw_lists;
 		}
-		$lists        = array();
-		$group_count  = 0;
+		$lists = array();
 		foreach ( $raw_lists as $item ) {
 			$id = (int) self::pick( $item, array( 'IdList', 'idList', 'Id' ) );
-			if ( ! $id ) {
-				continue;
+			if ( $id ) {
+				$lists[] = array(
+					'id'     => $id,
+					'name'   => sanitize_text_field( (string) self::pick( $item, array( 'Name' ) ) ),
+					'groups' => null, // da leggere con sync_groups()
+				);
 			}
-			$groups     = array();
-			$raw_groups = self::all_items( '/Console/List/' . $id . '/Groups' );
-			if ( is_wp_error( $raw_groups ) ) {
-				return $raw_groups;
-			}
-			foreach ( $raw_groups as $g ) {
-				$gid = (int) self::pick( $g, array( 'idGroup', 'IdGroup', 'Id' ) );
-				if ( $gid ) {
-					$groups[] = array( 'id' => $gid, 'name' => sanitize_text_field( (string) self::pick( $g, array( 'Name' ) ) ) );
-				}
-			}
-			$group_count += count( $groups );
-			$lists[]      = array(
-				'id'     => $id,
-				'name'   => sanitize_text_field( (string) self::pick( $item, array( 'Name' ) ) ),
-				'groups' => $groups,
-			);
 		}
 
 		$raw_fields = self::all_items( '/Console/Recipient/DynamicFields' );
@@ -197,7 +184,26 @@ final class LU3G_MU_Api {
 		}
 
 		LU3G_MU_Settings::save_catalog( $lists, $fields );
-		return array( count( $lists ), $group_count, count( $fields ) );
+		return array( count( $lists ), count( $fields ) );
+	}
+
+	/** Secondo passo: i gruppi di una lista. Restituisce il numero di gruppi oppure WP_Error. */
+	public static function sync_groups( $list_id ) {
+		$raw = self::all_items( '/Console/List/' . (int) $list_id . '/Groups' );
+		if ( is_wp_error( $raw ) ) {
+			return $raw;
+		}
+		$groups = array();
+		foreach ( $raw as $g ) {
+			$gid = (int) self::pick( $g, array( 'idGroup', 'IdGroup', 'Id' ) );
+			if ( $gid ) {
+				$groups[] = array( 'id' => $gid, 'name' => sanitize_text_field( (string) self::pick( $g, array( 'Name' ) ) ) );
+			}
+		}
+		if ( ! LU3G_MU_Settings::set_groups( $list_id, $groups ) ) {
+			return new WP_Error( 'lu3g_mu_no_list', 'La lista #' . (int) $list_id . ' non è più nell\'elenco: premi di nuovo "Aggiorna liste".' );
+		}
+		return count( $groups );
 	}
 
 	/* ------------------------------------------------------------------ iscrizione */

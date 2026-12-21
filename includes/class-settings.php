@@ -105,7 +105,7 @@ final class LU3G_MU_Settings {
 
 	/**
 	 * array(
-	 *   'lists'  => array( array( 'id' => 1, 'name' => 'Newsletter', 'groups' => array( array( 'id' => 6, 'name' => 'Lead' ) ) ) ),
+	 *   'lists'  => array( array( 'id' => 1, 'name' => 'Newsletter', 'groups' => array( array( 'id' => 6, 'name' => 'Lead' ) ) ) ), // groups null = non ancora letti
 	 *   'fields' => array( array( 'id' => 1, 'name' => 'nome' ) ),
 	 *   'synced' => timestamp,
 	 * )
@@ -117,6 +117,30 @@ final class LU3G_MU_Settings {
 
 	public static function save_catalog( array $lists, array $fields ) {
 		update_option( self::OPT_CATALOG, array( 'lists' => $lists, 'fields' => $fields, 'synced' => time() ), false );
+	}
+
+	/** Salva i gruppi di una lista già nell'elenco. False se la lista non c'è. */
+	public static function set_groups( $list_id, array $groups ) {
+		$catalog = self::catalog();
+		foreach ( $catalog['lists'] as $i => $list ) {
+			if ( (int) $list['id'] === (int) $list_id ) {
+				$catalog['lists'][ $i ]['groups'] = $groups;
+				update_option( self::OPT_CATALOG, $catalog, false );
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Id delle liste di cui non sono ancora stati letti i gruppi. */
+	public static function lists_missing_groups() {
+		$out = array();
+		foreach ( self::catalog()['lists'] as $list ) {
+			if ( ! is_array( $list['groups'] ) ) {
+				$out[] = (int) $list['id'];
+			}
+		}
+		return $out;
 	}
 
 	/** id lista => nome. */
@@ -132,7 +156,7 @@ final class LU3G_MU_Settings {
 	public static function group_options() {
 		$out = array();
 		foreach ( self::catalog()['lists'] as $list ) {
-			foreach ( $list['groups'] as $group ) {
+			foreach ( (array) $list['groups'] as $group ) {
 				$out[ (string) $group['id'] ] = $list['name'] . ' › ' . $group['name'] . ' (#' . $group['id'] . ')';
 			}
 		}
@@ -142,7 +166,7 @@ final class LU3G_MU_Settings {
 	/** id lista a cui appartiene il gruppo, 0 se non si sa. */
 	public static function list_of_group( $group_id ) {
 		foreach ( self::catalog()['lists'] as $list ) {
-			foreach ( $list['groups'] as $group ) {
+			foreach ( (array) $list['groups'] as $group ) {
 				if ( (int) $group['id'] === (int) $group_id ) {
 					return (int) $list['id'];
 				}
