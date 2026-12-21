@@ -190,7 +190,19 @@ final class LU3G_MU_Admin {
 			<?php endif; ?>
 			<?php if ( $catalog['lists'] ) : ?>
 				<p>Aggiornati il <?php echo esc_html( wp_date( 'j F Y, H:i', (int) $catalog['synced'] ) ); ?>. Dopo aver creato liste, gruppi o campi in MailUp premi "Aggiorna liste" e ricarica l'editor di Elementor.</p>
-				<table class="widefat striped" style="max-width:720px">
+				<style>
+					.lu3g-mu-lists { width: 100%; max-width: 900px; table-layout: fixed; }
+					.lu3g-mu-lists col.lu3g-mu-col-list { width: 40%; }
+					.lu3g-mu-lists col.lu3g-mu-col-groups { width: 60%; }
+					.lu3g-mu-lists td { vertical-align: top; overflow-wrap: anywhere; }
+					.lu3g-mu-lists details summary { display: block; cursor: pointer; font-weight: 600; padding: 2px 0; }
+					.lu3g-mu-lists details summary::-webkit-details-marker { display: none; }
+					.lu3g-mu-lists details summary::before { content: "\25B8"; display: inline-block; width: 1.2em; }
+					.lu3g-mu-lists details[open] summary::before { content: "\25BE"; }
+					.lu3g-mu-lists details p { margin: 6px 0 0 1.2em; }
+				</style>
+				<table class="widefat striped lu3g-mu-lists">
+					<colgroup><col class="lu3g-mu-col-list"><col class="lu3g-mu-col-groups"></colgroup>
 					<thead><tr><th>Lista</th><th>Gruppi</th></tr></thead>
 					<tbody>
 					<?php foreach ( $catalog['lists'] as $list ) : ?>
