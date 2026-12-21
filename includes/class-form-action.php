@@ -46,7 +46,7 @@ class LU3G_MailUp_Form_Action extends Action_Base {
 				'lu3g_mu_notice',
 				array(
 					'type'            => Controls_Manager::RAW_HTML,
-					'raw'             => 'Nessuna lista caricata. Collega l\'account in <a href="' . esc_url( admin_url( 'options-general.php?page=lu3g-mailup' ) ) . '" target="_blank">Impostazioni → LU3G MailUp</a> e premi "Prova connessione e aggiorna liste", poi ricarica l\'editor.',
+					'raw'             => 'Nessuna lista caricata. Collega l\'account in <a href="' . esc_url( admin_url( 'admin.php?page=lu3g-mailup' ) ) . '" target="_blank">LU3G → MailUp</a> e premi "Salva e prova connessione", poi ricarica l\'editor.',
 					'content_classes' => 'elementor-panel-alert elementor-panel-alert-warning',
 				)
 			);

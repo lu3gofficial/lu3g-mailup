@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## 0.2.1
+- La pagina passa sotto il menu **LU3G** di LU3G Hub (*LU3G → MailUp*), come LU3G Transfer; senza Hub ha una voce propria "LU3G MailUp". Il vecchio indirizzo in Impostazioni porta alla nuova pagina.
+- Stessa grafica degli altri plugin LU3G: intestazione scura con logo e riepilogo (stato dell'account, liste e gruppi, iscrizioni non arrivate), schede Impostazioni e Registro invii, card numerate, campi e pulsanti LU3G, barra di salvataggio, font Manrope incluso nel plugin (`assets/`).
+- Registro: esiti come etichette colorate, filtri a pillola, colonne a larghezza fissa. Esiti più brevi: "Senza consenso" e "Da riprovare".
+- Gli avvisi di Elementor Pro e degli invii falliti, nella pagina del plugin, stanno dentro la grafica LU3G invece che in cima alla bacheca.
+
 ## 0.2.0
 - **Registro invii** (nuova scheda in *Impostazioni → LU3G MailUp*): ogni invio di un form con l'azione MailUp, con data, form e pagina, email mascherata (`ma***@dominio.it`), lista e gruppo, esito e dettagli. Filtro per esito e 50 righe per pagina.
 - Esiti: iscritto, in attesa di conferma (double opt-in), saltato senza consenso, nuovo tentativo programmato, fallito.

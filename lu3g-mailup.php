@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LU3G MailUp
  * Description:       Collega i form di Elementor Pro a MailUp: nuova azione "MailUp" dopo l'invio, che iscrive il contatto a una lista e a un gruppo dell'account del cliente, solo se ha dato il consenso.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Plugin URI:        https://github.com/lu3gofficial/lu3g-mailup
  * Update URI:        https://github.com/lu3gofficial/lu3g-mailup
  * Author:            LU3G Agenzia Web
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LU3G_MU_VERSION', '0.2.0' );
+define( 'LU3G_MU_VERSION', '0.2.1' );
 define( 'LU3G_MU_FILE', __FILE__ );
 define( 'LU3G_MU_PATH', plugin_dir_path( __FILE__ ) );
 

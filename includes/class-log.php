@@ -29,9 +29,9 @@ final class LU3G_MU_Log {
 		return array(
 			self::SUBSCRIBED => 'Iscritto',
 			self::PENDING    => 'In attesa di conferma',
-			self::SKIPPED    => 'Saltato (senza consenso)',
+			self::SKIPPED    => 'Senza consenso',
 			self::QUEUED     => 'In coda',
-			self::RETRYING   => 'Nuovo tentativo programmato',
+			self::RETRYING   => 'Da riprovare',
 			self::FAILED     => 'Fallito',
 		);
 	}
