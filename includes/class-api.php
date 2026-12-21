@@ -121,7 +121,12 @@ final class LU3G_MU_Api {
 			if ( is_wp_error( $data ) ) {
 				return $data;
 			}
-			$chunk = isset( $data['Items'] ) && is_array( $data['Items'] ) ? $data['Items'] : array();
+			if ( ! is_array( $data ) || ! array_key_exists( 'Items', $data ) || ! is_array( $data['Items'] ) ) {
+				// Risposta inattesa (non JSON, o senza "Items"): meglio un errore chiaro che un elenco vuoto.
+				$snippet = is_array( $data ) ? wp_json_encode( $data ) : (string) $data;
+				return new WP_Error( 'lu3g_mu_format', 'Risposta inattesa da MailUp per ' . $path . ': ' . substr( wp_strip_all_tags( $snippet ), 0, 300 ) );
+			}
+			$chunk = $data['Items'];
 			$items = array_merge( $items, $chunk );
 			$total = isset( $data['TotalElementsCount'] ) ? (int) $data['TotalElementsCount'] : 0;
 			if ( count( $chunk ) < self::PAGE_SIZE || ( $total && count( $items ) >= $total ) ) {

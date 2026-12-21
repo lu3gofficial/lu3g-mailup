@@ -75,7 +75,11 @@ final class LU3G_MU_Admin {
 			set_transient( 'lu3g_mu_flash', array( 'error', $result->get_error_message() ), 60 );
 		} else {
 			list( $lists, $groups, $fields ) = $result;
-			set_transient( 'lu3g_mu_flash', array( 'success', sprintf( 'Connessione riuscita: %d liste, %d gruppi e %d campi caricati.', $lists, $groups, $fields ) ), 60 );
+			if ( 0 === $lists ) {
+				set_transient( 'lu3g_mu_flash', array( 'error', 'Connessione riuscita, ma MailUp non ha restituito nessuna lista. Di solito l\'utente usato per l\'API non ha accesso alle liste: in MailUp dagli i permessi sulle liste (o usa l\'utente amministratore) e riprova.' ), 60 );
+			} else {
+				set_transient( 'lu3g_mu_flash', array( 'success', sprintf( 'Connessione riuscita: %d liste, %d gruppi e %d campi caricati.', $lists, $groups, $fields ) ), 60 );
+			}
 		}
 		wp_safe_redirect( self::url() );
 		exit;
