@@ -73,6 +73,7 @@ final class LU3G_MU_Admin {
 		$result = LU3G_MU_Api::sync_catalog();
 		if ( is_wp_error( $result ) ) {
 			set_transient( 'lu3g_mu_flash', array( 'error', $result->get_error_message() ), 60 );
+			update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => 'error', 'message' => $result->get_error_message() ), false );
 		} else {
 			list( $lists, $groups, $fields ) = $result;
 			if ( 0 === $lists ) {
@@ -80,6 +81,8 @@ final class LU3G_MU_Admin {
 			} else {
 				set_transient( 'lu3g_mu_flash', array( 'success', sprintf( 'Connessione riuscita: %d liste, %d gruppi e %d campi caricati.', $lists, $groups, $fields ) ), 60 );
 			}
+			$flash = get_transient( 'lu3g_mu_flash' );
+			update_option( 'lu3g_mailup_last_sync', array( 'time' => time(), 'type' => $flash ? $flash[0] : 'success', 'message' => $flash ? $flash[1] : '' ), false );
 		}
 		wp_safe_redirect( self::url() );
 		exit;
@@ -146,6 +149,15 @@ final class LU3G_MU_Admin {
 			</form>
 
 			<h2>Liste e gruppi</h2>
+			<?php
+			$last_sync = get_option( 'lu3g_mailup_last_sync', array() );
+			if ( is_array( $last_sync ) && ! empty( $last_sync['time'] ) ) :
+				?>
+				<p><strong>Ultima prova di connessione:</strong> <?php echo esc_html( wp_date( 'j F Y, H:i', (int) $last_sync['time'] ) ); ?> —
+					<span style="color:<?php echo 'error' === $last_sync['type'] ? '#b32d2e' : '#00a32a'; ?>"><?php echo esc_html( $last_sync['message'] ); ?></span></p>
+			<?php else : ?>
+				<p><strong>Ultima prova di connessione:</strong> mai eseguita su questo sito.</p>
+			<?php endif; ?>
 			<?php if ( $catalog['lists'] ) : ?>
 				<p>Aggiornati il <?php echo esc_html( wp_date( 'j F Y, H:i', (int) $catalog['synced'] ) ); ?>. Dopo aver creato liste, gruppi o campi in MailUp premi "Aggiorna liste" e ricarica l'editor di Elementor.</p>
 				<table class="widefat striped" style="max-width:720px">

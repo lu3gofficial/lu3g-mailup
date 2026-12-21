@@ -64,7 +64,7 @@ final class LU3G_MU_Settings {
 	}
 
 	public static function forget_all() {
-		foreach ( array( self::OPT_CREDENTIALS, self::OPT_TOKEN, self::OPT_CATALOG, self::OPT_LAST_ERROR ) as $opt ) {
+		foreach ( array( self::OPT_CREDENTIALS, self::OPT_TOKEN, self::OPT_CATALOG, self::OPT_LAST_ERROR, 'lu3g_mailup_last_sync' ) as $opt ) {
 			delete_option( $opt );
 		}
 	}
