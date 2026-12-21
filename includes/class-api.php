@@ -62,6 +62,9 @@ final class LU3G_MU_Api {
 		}
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $code >= 500 || 429 === $code ) {
+			return new WP_Error( 'lu3g_mu_api', 'MailUp temporaneamente non disponibile (HTTP ' . $code . ') durante l\'accesso.', array( 'status' => $code ) );
+		}
 		if ( 200 !== $code || empty( $data['access_token'] ) ) {
 			LU3G_MU_Settings::clear_token();
 			$detail = is_array( $data ) ? ( $data['error_description'] ?? ( $data['error'] ?? '' ) ) : '';
@@ -204,6 +207,22 @@ final class LU3G_MU_Api {
 			return new WP_Error( 'lu3g_mu_no_list', 'La lista #' . (int) $list_id . ' non è più nell\'elenco: premi di nuovo "Aggiorna liste".' );
 		}
 		return count( $groups );
+	}
+
+	/**
+	 * Errore passeggero, che vale la pena riprovare più tardi: rete, MailUp lento o non disponibile (5xx),
+	 * troppe richieste (429). Credenziali sbagliate, lista inesistente o dati rifiutati (4xx) non si risolvono da soli.
+	 */
+	public static function is_temporary( $error ) {
+		if ( ! is_wp_error( $error ) ) {
+			return false;
+		}
+		if ( 'lu3g_mu_http' === $error->get_error_code() ) {
+			return true;
+		}
+		$data   = $error->get_error_data();
+		$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 0;
+		return $status >= 500 || 429 === $status || 408 === $status;
 	}
 
 	/* ------------------------------------------------------------------ iscrizione */

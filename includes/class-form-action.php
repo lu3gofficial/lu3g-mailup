@@ -192,26 +192,15 @@ class LU3G_MailUp_Form_Action extends Action_Base {
 		}
 
 		$plan = LU3G_MU_Subscriber::plan( $settings, $values );
-		$form = isset( $settings['form_name'] ) ? (string) $settings['form_name'] : '';
+		$meta = array(
+			'form'     => isset( $settings['form_name'] ) ? (string) $settings['form_name'] : '',
+			// Elementor invia la pagina del form nel campo "referrer".
+			'page_url' => isset( $_POST['referrer'] ) ? esc_url_raw( wp_unslash( $_POST['referrer'] ) ) : '', // phpcs:ignore WordPress.Security
+		);
 
-		if ( 'skip' === $plan['action'] ) {
-			return;
-		}
-		if ( 'error' === $plan['action'] ) {
-			$this->fail( $ajax_handler, $plan['message'], array( 'form' => $form ) );
-			return;
-		}
-
-		$result = LU3G_MU_Api::subscribe( $plan['list'], $plan['group'], $plan['contact'], $plan['confirm'] );
-		if ( is_wp_error( $result ) ) {
-			$this->fail( $ajax_handler, $result->get_error_message(), array( 'form' => $form, 'email' => $plan['contact']['email'] ) );
-		}
-	}
-
-	private function fail( $ajax_handler, $message, array $context ) {
-		LU3G_MU_Settings::set_last_error( $message, $context );
-		if ( current_user_can( 'manage_options' ) && method_exists( $ajax_handler, 'add_admin_error_message' ) ) {
-			$ajax_handler->add_admin_error_message( 'MailUp: ' . $message );
+		$error = LU3G_MU_Queue::handle( $plan, $meta );
+		if ( '' !== $error && current_user_can( 'manage_options' ) && method_exists( $ajax_handler, 'add_admin_error_message' ) ) {
+			$ajax_handler->add_admin_error_message( 'MailUp: ' . $error );
 		}
 	}
 
