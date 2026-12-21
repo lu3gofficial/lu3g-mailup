@@ -10,7 +10,7 @@ Fa parte dei plugin LU3G gestiti da [LU3G Hub](https://github.com/lu3gofficial/l
 ## Come si usa
 1. Nella console MailUp del cliente: *Impostazioni → Impostazioni account → Developer's corner → API Keys*, crea una
    chiave e copia **Client ID** e **Client Secret**. Meglio creare anche un utente MailUp dedicato all'API.
-2. Sul sito: *Impostazioni → LU3G MailUp*, inserisci Client ID, Client Secret, utente e password e premi
+2. Sul sito: *LU3G → MailUp* (menu di LU3G Hub; senza Hub, voce *LU3G MailUp*), inserisci Client ID, Client Secret, utente e password e premi
    **Salva e prova connessione**. Compaiono liste e gruppi dell'account.
 3. In un form Elementor: *Azioni dopo l'invio* → aggiungi **MailUp**. Nel pannello MailUp scegli lista e gruppo,
    scrivi l'ID del campo email (scheda *Avanzate* del campo) e l'ID della casella del consenso marketing.
@@ -41,7 +41,8 @@ includes/class-subscriber.php dalle impostazioni dell'azione e dai valori del fo
 includes/class-form-action.php azione Elementor Pro (pannello e invio)
 includes/class-log.php        registro invii (tabella {prefix}lu3g_mailup_log)
 includes/class-queue.php      invio con nuovi tentativi (cron lu3g_mu_retry) e pulizia giornaliera (lu3g_mu_cleanup)
-includes/class-admin.php      Impostazioni → LU3G MailUp
+includes/class-admin.php      pagina LU3G → MailUp (Impostazioni e Registro invii), avvisi
+assets/                       grafica LU3G: admin.css (prefisso lm-), Manrope, logo
 includes/class-updater.php    GENERATO da lu3g-updater: non modificare a mano
 uninstall.php                 cancella le opzioni del plugin
 ```

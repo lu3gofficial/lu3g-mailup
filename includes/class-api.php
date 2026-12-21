@@ -29,7 +29,7 @@ final class LU3G_MU_Api {
 			return $t['access'];
 		}
 		if ( ! LU3G_MU_Settings::has_credentials() ) {
-			return new WP_Error( 'lu3g_mu_no_credentials', 'Credenziali MailUp mancanti: inseriscile in Impostazioni → LU3G MailUp.' );
+			return new WP_Error( 'lu3g_mu_no_credentials', 'Credenziali MailUp mancanti: inseriscile in LU3G → MailUp.' );
 		}
 		if ( $t && '' !== $t['refresh'] ) {
 			$new = self::request_token( array( 'grant_type' => 'refresh_token', 'refresh_token' => $t['refresh'] ) );

@@ -1,0 +1,237 @@
+/* ==========================================================================
+ * LU3G MailUp — pannello. Stessa grafica di LU3G Manutenzione (e degli altri plugin LU3G): nero #09090b, bianco,
+ * grigi zinco, Manrope, intestazione scura, card bianche, barra in basso. Le regole comuni sono copiate da
+ * LU3G Manutenzione con il prefisso lm-; in fondo quelle proprie di MailUp.
+ * Le animazioni stanno dentro prefers-reduced-motion: no-preference.
+ * ======================================================================= */
+
+.lu3g-mailup-page #wpcontent { background: #f4f4f5; }
+
+.lu3g-mailup {
+	--ink: #09090b;
+	--ink-2: #27272a;
+	--muted: #71717a;
+	--line: #e4e4e7;
+	--soft: #fafafa;
+	--paper: #fff;
+	--red: #dc2626;
+	--ease: cubic-bezier(.22, 1, .36, 1);
+	max-width: 1180px;
+	margin: 20px 20px 60px 0;
+	color: var(--ink);
+	font-family: "LU3G Manrope", Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.lu3g-mailup h3 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.lu3g-mailup p, .lu3g-mailup li { font-size: 13px; }
+
+/* -------------------------------------------------------------- intestazione */
+
+.lm-hero {
+	position: relative; display: grid; gap: 22px; padding: 30px 34px 24px; border-radius: 22px; overflow: hidden; isolation: isolate;
+	background: radial-gradient(120% 140% at 0% 0%, #27272a 0%, #09090b 55%); color: #fafafa;
+}
+.lm-hero__glow { position: absolute; z-index: -1; top: -60%; left: -15%; width: 70%; height: 220%; background: conic-gradient(from 180deg, rgba(255,255,255,0), rgba(255,255,255,.12), rgba(255,255,255,0) 40%); filter: blur(40px); opacity: .7; }
+.lm-hero__brand { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.lm-hero__logo { flex: 0 0 auto; width: 72px; height: 72px; }
+.lm-hero__logo svg { width: 100%; height: 100%; }
+.lm-hero__eyebrow { margin: 0 0 4px !important; color: #a1a1aa; font-size: 12px !important; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.lm-hero__title { margin: 0; padding: 0; color: #fff; font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+.lm-hero__lead { margin: 8px 0 0 !important; color: #d4d4d8; max-width: 680px; }
+.lm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 0; }
+.lm-stats > div { padding: 14px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.04); }
+.lm-stats dt { color: #a1a1aa; font-size: 12px; font-weight: 600; }
+.lm-stats dd { margin: 6px 0 0; color: #fff; font-size: 24px; font-weight: 800; line-height: 1.1; }
+.lm-stats dd.lm-stats__small { font-size: 15px; font-weight: 700; line-height: 1.35; }
+.lm-state { display: inline-flex; align-items: center; gap: 10px; }
+.lm-state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #71717a; }
+.lm-state.is-on::before { background: #ef4444; box-shadow: 0 0 0 5px rgba(239,68,68,.2); }
+.lm-state.is-off::before { background: #22c55e; }
+
+/* -------------------------------------------------------------- avvisi */
+
+.lm-alert { margin: 16px 0 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 13px; line-height: 1.5; }
+.lm-alert--on { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+.lm-alert--off { background: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+
+/* -------------------------------------------------------------- card */
+
+.lm-body { margin-top: 16px; }
+.lm-card { margin: 0 0 16px; padding: 24px 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+.lm-card--soft { background: var(--soft); }
+.lm-card__head { margin-bottom: 18px; }
+.lm-card__head p { margin: 4px 0 0; color: var(--muted); line-height: 1.5; }
+
+.lm-card--switch { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px; transition: border-color .2s, box-shadow .2s; }
+.lm-card--switch.is-on { border-color: #fecaca; box-shadow: 0 0 0 3px rgba(239,68,68,.08); }
+.lm-card--switch .lm-toggle strong { font-size: 16px; }
+.lm-card--switch .lm-toggle small { max-width: 760px; }
+.lm-pill { flex: 0 0 auto; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.lm-pill.is-on { background: #fee2e2; color: #991b1b; }
+.lm-pill.is-off { background: #f4f4f5; color: #52525b; }
+
+/* -------------------------------------------------------------- campi */
+
+.lm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; align-items: start; }
+.lm-field { display: grid; gap: 7px; align-content: start; font-size: 13px; }
+.lm-field > span { font-weight: 700; }
+.lm-field--wide { grid-column: 1 / -1; }
+.lm-field small { color: var(--muted); line-height: 1.45; }
+.lu3g-mailup .lm-input, .lu3g-mailup select { width: 100%; max-width: none; min-height: 42px; padding: 9px 12px; border: 1px solid #d4d4d8; border-radius: 10px; background-color: #fff; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.4; }
+.lu3g-mailup select { padding-right: 32px; }
+.lu3g-mailup textarea.lm-input { min-height: 84px; resize: vertical; }
+.lu3g-mailup .lm-input:focus, .lu3g-mailup select:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(9,9,11,.08); outline: none; }
+.lu3g-mailup .lm-input::placeholder { color: #a1a1aa; }
+.lm-help { margin: 8px 0 0 !important; color: var(--muted); line-height: 1.55; }
+
+.lm-toggle { display: flex; align-items: flex-start; gap: 14px; cursor: pointer; font-size: 13px; }
+.lm-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.lm-toggle__ui { flex: 0 0 auto; position: relative; width: 42px; height: 24px; margin-top: 1px; border-radius: 999px; background: #d4d4d8; transition: background .2s; }
+.lm-toggle__ui::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s var(--ease); }
+.lm-toggle input:checked + .lm-toggle__ui { background: var(--ink); }
+.lm-toggle input:checked + .lm-toggle__ui::after { transform: translateX(18px); }
+.lm-toggle input:focus-visible + .lm-toggle__ui { box-shadow: 0 0 0 3px rgba(9,9,11,.2); }
+.lm-toggle strong { display: block; font-size: 14px; }
+.lm-toggle small { display: block; margin-top: 3px; color: var(--muted); line-height: 1.5; }
+
+/* Riquadro per un'opzione accanto a un campo (es. lucchetto) */
+.lm-grid--access { align-items: stretch; }
+.lm-box { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+
+/* Nota informativa */
+.lm-note { position: relative; margin: 18px 0 0 !important; padding: 12px 14px 12px 42px; border-radius: 12px; background: #f4f4f5; color: #3f3f46; line-height: 1.55; }
+.lm-note::before { content: "i"; position: absolute; left: 14px; top: 13px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 11px/18px Georgia, serif; text-align: center; }
+
+/* -------------------------------------------------------------- pulsanti e barra di salvataggio */
+
+.lm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.lm-btn:hover, .lm-btn:focus { border-color: var(--ink); color: var(--ink); }
+.lm-btn--primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+.lm-btn--primary:hover, .lm-btn--primary:focus { background: var(--ink-2); color: #fff; }
+.lm-btn--small { min-height: 32px; padding: 0 12px; font-size: 12px; }
+
+.lm-savebar {
+	position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+	margin: 8px 0 0; padding: 12px 12px 12px 20px; border: 1px solid var(--line); border-radius: 16px;
+	background: rgba(255,255,255,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+.lm-savebar__text { color: var(--muted); font-size: 13px; }
+.lm-savebar__actions { display: flex; gap: 10px; }
+
+/* -------------------------------------------------------------- "Se resti chiuso fuori" */
+
+.lm-more { padding: 18px 26px; }
+.lm-more summary { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; font-weight: 800; list-style: none; }
+.lm-more summary::-webkit-details-marker { display: none; }
+.lm-more summary::before { content: ""; width: 7px; height: 7px; margin-left: 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s var(--ease); }
+.lm-more[open] summary::before { transform: rotate(45deg); }
+.lm-more[open] summary { margin-bottom: 6px; }
+.lm-code { margin: 12px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: #e4e4e7; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+
+.lm-foot { margin-top: 24px; color: var(--muted); font-size: 12px; text-align: center; }
+
+/* -------------------------------------------------------------- schermi stretti */
+
+@media (max-width: 900px) {
+	.lm-grid, .lm-dest, .lm-stats { grid-template-columns: 1fr; }
+	.lm-hero { padding: 24px 20px; }
+	.lm-hero__title { font-size: 22px; }
+	.lm-card { padding: 20px; }
+	.lm-card--switch { flex-direction: column; align-items: flex-start; }
+	.lm-savebar { flex-direction: column; align-items: stretch; padding: 12px; }
+	.lm-savebar__text { display: none; }
+	.lm-savebar__actions .lm-btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lm-hero, .lm-card, .lm-alert { animation: lm-in .45s var(--ease) both; }
+	.lm-card:nth-of-type(2) { animation-delay: .04s; }
+	.lm-card:nth-of-type(3) { animation-delay: .08s; }
+	.lm-card:nth-of-type(4) { animation-delay: .12s; }
+	@keyframes lm-in { from { opacity: 0; transform: translateY(8px); } }
+}
+
+
+/* ==========================================================================
+ * Proprie di LU3G MailUp
+ * ======================================================================= */
+
+.lu3g-mailup [hidden] { display: none !important; }
+.lu3g-mailup code { padding: 1px 6px; border-radius: 6px; background: #f4f4f5; color: var(--ink-2); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.lm-alert code { background: rgba(0,0,0,.06); }
+.lm-alert--warn { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+.lm-alert--error { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+.lm-stats--3 { grid-template-columns: repeat(3, 1fr); }
+.lm-state.is-ok::before { background: #22c55e; }
+.lm-state.is-warn::before { background: #f59e0b; box-shadow: 0 0 0 5px rgba(245,158,11,.2); }
+.lm-state.is-off::before { background: #ef4444; }
+
+/* Schede Impostazioni / Registro invii */
+.lm-tabs { display: inline-flex; gap: 4px; margin: 16px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.lm-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 16px; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 700; text-decoration: none; }
+.lm-tabs a:hover, .lm-tabs a:focus { color: var(--ink); box-shadow: none; }
+.lm-tabs a.is-active { background: var(--ink); color: #fff; }
+.lm-tabs__count { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #fee2e2; color: #991b1b; font-size: 11px; text-align: center; }
+
+/* Titolo di card con pulsanti a destra */
+.lm-card__head--actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.lm-card__head--actions form { margin: 0; }
+.lm-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lm-btn--danger { color: var(--red); }
+.lm-btn--danger:hover, .lm-btn--danger:focus { border-color: var(--red); color: var(--red); }
+.lm-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Messaggi brevi */
+.lm-msg { margin: 0 0 16px !important; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 13px; font-weight: 600; }
+.lm-msg.is-ok { background: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+.lm-msg.is-error { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+.lm-sync { display: flex; align-items: center; gap: 10px; margin: 0 0 16px !important; color: var(--muted); }
+.lm-sync strong { color: var(--ink); }
+.lm-sync.is-error strong { color: var(--red); }
+.lm-sync.is-ok strong { color: #15803d; }
+
+/* Tabelle: colonne fisse, righe a filo */
+.lm-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.lm-table th { padding: 0 12px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; text-align: left; }
+.lm-table td { padding: 12px; border-bottom: 1px solid #f4f4f5; vertical-align: top; overflow-wrap: anywhere; line-height: 1.5; }
+.lm-table tr:last-child td { border-bottom: 0; }
+.lm-table small { color: var(--muted); }
+.lm-table a { color: var(--ink); }
+.lm-empty { padding: 28px 12px !important; color: var(--muted); text-align: center; }
+
+/* Gruppi di una lista, richiudibili */
+.lm-groups summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; list-style: none; }
+.lm-groups summary::-webkit-details-marker { display: none; }
+.lm-groups summary::before { content: ""; width: 6px; height: 6px; margin-left: 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s var(--ease); }
+.lm-groups[open] summary::before { transform: rotate(45deg); }
+.lm-groups ul { margin: 10px 0 0 18px; padding: 0; columns: 2 280px; column-gap: 24px; }
+.lm-groups li { margin: 0 0 4px; break-inside: avoid; font-size: 13px; }
+
+/* Esiti del registro */
+.lm-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #f4f4f5; color: #52525b; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.lm-badge.is-subscribed { background: #dcfce7; color: #166534; }
+.lm-badge.is-pending { background: #dbeafe; color: #1e40af; }
+.lm-badge.is-skipped { background: #f4f4f5; color: #52525b; }
+.lm-badge.is-queued, .lm-badge.is-retrying { background: #fef3c7; color: #92400e; }
+.lm-badge.is-failed { background: #fee2e2; color: #991b1b; }
+.lm-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.lm-filters a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); font-size: 12px; font-weight: 700; text-decoration: none; }
+.lm-filters a:hover, .lm-filters a:focus { border-color: var(--ink); box-shadow: none; }
+.lm-filters a.is-active { border-color: var(--ink); background: var(--ink); color: #fff; }
+.lm-filters span { opacity: .7; }
+.lm-pages { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
+.lm-pages .page-numbers { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 12px; font-weight: 700; text-decoration: none; }
+.lm-pages .page-numbers.current { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+@media (max-width: 900px) {
+	.lm-stats--3 { grid-template-columns: 1fr; }
+	.lm-card__head--actions { flex-direction: column; }
+	.lm-table--log thead { display: none; }
+	.lm-table--log td { display: block; padding: 4px 0; border: 0; }
+	.lm-table--log tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+}
+
+/* Numero della sezione accanto al titolo (come LU3G Transfer) */
+.lm-step { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; vertical-align: 1px; }
+.lu3g-mailup .lm-input, .lu3g-mailup select { box-sizing: border-box; }
+.lm-head-actions { flex: none; flex-wrap: nowrap; }
+.lm-badge { line-height: 1.35; }
