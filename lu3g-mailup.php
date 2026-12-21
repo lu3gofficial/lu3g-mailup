@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LU3G MailUp
  * Description:       Collega i form di Elementor Pro a MailUp: nuova azione "MailUp" dopo l'invio, che iscrive il contatto a una lista e a un gruppo dell'account del cliente, solo se ha dato il consenso.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Plugin URI:        https://github.com/lu3gofficial/lu3g-mailup
  * Update URI:        https://github.com/lu3gofficial/lu3g-mailup
  * Author:            LU3G Agenzia Web
@@ -18,13 +18,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LU3G_MU_VERSION', '0.1.0' );
+define( 'LU3G_MU_VERSION', '0.2.0' );
 define( 'LU3G_MU_FILE', __FILE__ );
 define( 'LU3G_MU_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once LU3G_MU_PATH . 'includes/class-settings.php';
 require_once LU3G_MU_PATH . 'includes/class-api.php';
 require_once LU3G_MU_PATH . 'includes/class-subscriber.php';
+require_once LU3G_MU_PATH . 'includes/class-log.php';
+require_once LU3G_MU_PATH . 'includes/class-queue.php';
+
+// Registro degli invii: tabella creata all'attivazione o, dopo un aggiornamento, al primo caricamento.
+register_activation_hook( __FILE__, array( 'LU3G_MU_Log', 'install' ) );
+register_deactivation_hook( __FILE__, array( 'LU3G_MU_Queue', 'unschedule_all' ) );
+add_action( 'plugins_loaded', array( 'LU3G_MU_Log', 'maybe_install' ) );
+
+// Nuovi tentativi e pulizia del registro con il cron di WordPress.
+LU3G_MU_Queue::init();
 
 // Azione "MailUp" nei form: esiste solo con Elementor Pro, che chiama questo hook quando carica i form.
 add_action(

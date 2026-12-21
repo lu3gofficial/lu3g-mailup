@@ -1,5 +1,14 @@
 # Registro delle modifiche
 
+## 0.2.0
+- **Registro invii** (nuova scheda in *Impostazioni → LU3G MailUp*): ogni invio di un form con l'azione MailUp, con data, form e pagina, email mascherata (`ma***@dominio.it`), lista e gruppo, esito e dettagli. Filtro per esito e 50 righe per pagina.
+- Esiti: iscritto, in attesa di conferma (double opt-in), saltato senza consenso, nuovo tentativo programmato, fallito.
+- **Nuovi tentativi automatici**: se MailUp non risponde o dà un errore passeggero (rete, 5xx, 429, anche al login) si riprova dopo 5 minuti, 30 minuti e 2 ore con il cron di WordPress. Gli errori che non si risolvono da soli (credenziali, lista inesistente, dati rifiutati) diventano subito "falliti". Il form non aspetta mai i nuovi tentativi.
+- Pulsante **Riprova** sugli invii falliti, per 7 giorni.
+- **Avviso in bacheca** con il numero di iscrizioni non arrivate a MailUp dall'ultima volta che si è aperto il registro.
+- Privacy: i dati completi del contatto si salvano solo per i nuovi tentativi, cifrati, e si cancellano appena l'invio è chiuso (subito se riesce, dopo 7 giorni se fallisce). Le righe del registro si cancellano dopo 90 giorni.
+- Tabella `{prefix}lu3g_mailup_log` creata all'attivazione o al primo caricamento dopo l'aggiornamento; la disinstallazione la cancella insieme alle operazioni programmate.
+
 ## 0.1.0
 - Prima versione.
 - *Impostazioni → LU3G MailUp*: Client ID, Client Secret, utente e password dell'account MailUp del cliente, con **Salva e prova connessione**. Client Secret, password e token sono cifrati con le chiavi di `wp-config.php`.

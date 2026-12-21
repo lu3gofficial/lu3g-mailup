@@ -25,8 +25,12 @@ Fa parte dei plugin LU3G gestiti da [LU3G Hub](https://github.com/lu3gofficial/l
 | Altri campi | Campo MailUp → ID del campo del form |
 | Iscrivi solo con consenso + ID campo consenso | Se la casella non è spuntata il contatto non va a MailUp |
 
-Un errore di MailUp non blocca mai il form: compare come "Ultimo errore" nella pagina delle impostazioni e, solo per
-gli amministratori collegati, sotto il form.
+Un errore di MailUp non blocca mai il form. Gli errori passeggeri si riprovano da soli dopo 5 minuti, 30 minuti e 2
+ore; tutto finisce nella scheda **Registro invii**, con il pulsante Riprova sui falliti e un avviso in bacheca. Agli
+amministratori collegati l'errore compare anche sotto il form.
+
+Il cron di WordPress parte solo con le visite: sui siti con poco traffico conviene un cron vero dal server
+(`define( 'DISABLE_WP_CRON', true );` e `wp cron event run --due-now` ogni 5 minuti, su Plesk in *Operazioni pianificate*).
 
 ## Com'è fatto
 ```
@@ -35,6 +39,8 @@ includes/class-settings.php   credenziali (cifrate), token, liste/gruppi/campi, 
 includes/class-api.php        API REST MailUp: token OAuth 2 (flusso password), elenchi, iscrizione
 includes/class-subscriber.php dalle impostazioni dell'azione e dai valori del form al contatto (consenso, email, campi)
 includes/class-form-action.php azione Elementor Pro (pannello e invio)
+includes/class-log.php        registro invii (tabella {prefix}lu3g_mailup_log)
+includes/class-queue.php      invio con nuovi tentativi (cron lu3g_mu_retry) e pulizia giornaliera (lu3g_mu_cleanup)
 includes/class-admin.php      Impostazioni → LU3G MailUp
 includes/class-updater.php    GENERATO da lu3g-updater: non modificare a mano
 uninstall.php                 cancella le opzioni del plugin

@@ -16,6 +16,7 @@ final class LU3G_MU_Admin {
 		add_action( 'admin_post_lu3g_mu_save', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_lu3g_mu_sync', array( __CLASS__, 'handle_sync' ) );
 		add_action( 'admin_post_lu3g_mu_forget', array( __CLASS__, 'handle_forget' ) );
+		add_action( 'admin_post_lu3g_mu_retry', array( __CLASS__, 'handle_retry' ) );
 		add_action( 'wp_ajax_lu3g_mu_sync_groups', array( __CLASS__, 'ajax_sync_groups' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LU3G_MU_FILE ), array( __CLASS__, 'action_links' ) );
@@ -34,13 +35,161 @@ final class LU3G_MU_Admin {
 		return add_query_arg( $args, admin_url( 'options-general.php?page=' . self::PAGE ) );
 	}
 
-	/** Avviso in bacheca se Elementor Pro non è attivo. */
+	/** Avvisi in bacheca: Elementor Pro non attivo, invii falliti non ancora visti nel registro. */
 	public static function notices() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		if ( ! defined( 'ELEMENTOR_PRO_VERSION' ) ) {
 			echo '<div class="notice notice-warning"><p><strong>LU3G MailUp</strong> funziona solo con <strong>Elementor Pro</strong> attivo: senza, l\'azione MailUp non compare nei form.</p></div>';
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && 'settings_page_' . self::PAGE === $screen->id && isset( $_GET['tab'] ) && 'registro' === $_GET['tab'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return; // il registro si sta già guardando
+		}
+		$failed = LU3G_MU_Log::failed_since( (int) get_option( 'lu3g_mailup_failures_seen', 0 ) );
+		if ( $failed ) {
+			printf(
+				'<div class="notice notice-error"><p><strong>LU3G MailUp:</strong> %s non arrivat%s a MailUp. <a href="%s">Apri il registro</a></p></div>',
+				esc_html( 1 === $failed ? '1 iscrizione' : $failed . ' iscrizioni' ),
+				1 === $failed ? 'a' : 'e',
+				esc_url( self::url( array( 'tab' => 'registro', 'status' => LU3G_MU_Log::FAILED ) ) )
+			);
+		}
+	}
+
+	public static function handle_retry() {
+		$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		self::check( 'lu3g_mu_retry_' . $id );
+		$row = LU3G_MU_Queue::retry_now( $id );
+		if ( ! $row ) {
+			$msg = array( 'error', 'Questo invio non si può riprovare.' );
+		} elseif ( LU3G_MU_Log::FAILED === $row['status'] ) {
+			$msg = array( 'error', 'Ancora non riuscito: ' . $row['message'] );
+		} elseif ( LU3G_MU_Log::RETRYING === $row['status'] ) {
+			$msg = array( 'error', 'MailUp non risponde: nuovo tentativo programmato.' );
+		} else {
+			$msg = array( 'success', 'Iscrizione riuscita.' );
+		}
+		set_transient( 'lu3g_mu_flash', $msg, 60 );
+		$back = isset( $_POST['back'] ) ? esc_url_raw( wp_unslash( $_POST['back'] ) ) : self::url( array( 'tab' => 'registro' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		wp_safe_redirect( $back );
+		exit;
+	}
+
+	/** Schede in cima alla pagina. */
+	private static function tabs( $current ) {
+		echo '<nav class="nav-tab-wrapper" style="margin-bottom:12px">';
+		foreach ( array( 'impostazioni' => 'Impostazioni', 'registro' => 'Registro invii' ) as $tab => $label ) {
+			printf( '<a href="%s" class="nav-tab%s">%s</a>', esc_url( self::url( 'impostazioni' === $tab ? array() : array( 'tab' => $tab ) ) ), $tab === $current ? ' nav-tab-active' : '', esc_html( $label ) );
+		}
+		echo '</nav>';
+	}
+
+	/** Scheda Registro invii. */
+	private static function log_page() {
+		update_option( 'lu3g_mailup_failures_seen', time(), false );
+		$labels   = LU3G_MU_Log::labels();
+		$status   = isset( $_GET['status'] ) && isset( $labels[ $_GET['status'] ] ) ? sanitize_key( $_GET['status'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$paged    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification
+		$per_page = 50;
+		$counts   = LU3G_MU_Log::counts();
+		$total    = $status ? ( $counts[ $status ] ?? 0 ) : array_sum( $counts );
+		$rows     = LU3G_MU_Log::rows( $status, $paged, $per_page );
+		$flash    = get_transient( 'lu3g_mu_flash' );
+		delete_transient( 'lu3g_mu_flash' );
+		$lists    = LU3G_MU_Settings::list_options();
+		$back     = self::url( array_filter( array( 'tab' => 'registro', 'status' => $status, 'paged' => $paged > 1 ? $paged : '' ) ) );
+		$colors   = array(
+			LU3G_MU_Log::SUBSCRIBED => '#00a32a',
+			LU3G_MU_Log::PENDING    => '#2271b1',
+			LU3G_MU_Log::SKIPPED    => '#646970',
+			LU3G_MU_Log::QUEUED     => '#996800',
+			LU3G_MU_Log::RETRYING   => '#996800',
+			LU3G_MU_Log::FAILED     => '#b32d2e',
+		);
+		?>
+		<?php if ( is_array( $flash ) ) : ?>
+			<div class="notice notice-<?php echo 'error' === $flash[0] ? 'error' : 'success'; ?>"><p><?php echo esc_html( $flash[1] ); ?></p></div>
+		<?php endif; ?>
+		<p>Ogni invio di un form con l'azione MailUp. L'email è mascherata; i dati completi restano in Elementor (Invii) e in MailUp. Le righe si cancellano dopo <?php echo (int) LU3G_MU_Log::KEEP_DAYS; ?> giorni.</p>
+		<ul class="subsubsub" style="float:none;margin-bottom:8px">
+			<li><a href="<?php echo esc_url( self::url( array( 'tab' => 'registro' ) ) ); ?>"<?php echo $status ? '' : ' class="current"'; ?>>Tutti <span class="count">(<?php echo (int) array_sum( $counts ); ?>)</span></a></li>
+			<?php foreach ( $labels as $key => $label ) : ?>
+				<?php if ( empty( $counts[ $key ] ) ) { continue; } ?>
+				<li>| <a href="<?php echo esc_url( self::url( array( 'tab' => 'registro', 'status' => $key ) ) ); ?>"<?php echo $status === $key ? ' class="current"' : ''; ?>><?php echo esc_html( $label ); ?> <span class="count">(<?php echo (int) $counts[ $key ]; ?>)</span></a></li>
+			<?php endforeach; ?>
+		</ul>
+		<style>
+			.lu3g-mu-log { table-layout: fixed; width: 100%; }
+			.lu3g-mu-log td { vertical-align: top; overflow-wrap: anywhere; }
+			.lu3g-mu-log .c-date { width: 130px; } .lu3g-mu-log .c-form { width: 18%; } .lu3g-mu-log .c-email { width: 16%; }
+			.lu3g-mu-log .c-dest { width: 18%; } .lu3g-mu-log .c-status { width: 150px; } .lu3g-mu-log .c-act { width: 90px; }
+		</style>
+		<table class="widefat striped lu3g-mu-log">
+			<thead><tr>
+				<th class="c-date">Data</th><th class="c-form">Form</th><th class="c-email">Email</th><th class="c-dest">Lista / gruppo</th>
+				<th class="c-status">Esito</th><th>Dettagli</th><th class="c-act"></th>
+			</tr></thead>
+			<tbody>
+			<?php if ( ! $rows ) : ?>
+				<tr><td colspan="7">Nessun invio<?php echo $status ? ' con questo esito' : ''; ?>.</td></tr>
+			<?php endif; ?>
+			<?php foreach ( $rows as $r ) : ?>
+				<tr>
+					<td><?php echo esc_html( wp_date( 'j M Y, H:i', strtotime( $r['created'] . ' UTC' ) ) ); ?></td>
+					<td>
+						<?php echo esc_html( $r['form'] ? $r['form'] : '—' ); ?>
+						<?php if ( $r['page_url'] ) : ?><br><a href="<?php echo esc_url( $r['page_url'] ); ?>" target="_blank" rel="noopener">pagina</a><?php endif; ?>
+					</td>
+					<td><?php echo esc_html( $r['email_masked'] ? $r['email_masked'] : '—' ); ?></td>
+					<td>
+						<?php
+						if ( $r['list_id'] ) {
+							echo esc_html( $lists[ (string) $r['list_id'] ] ?? '#' . $r['list_id'] );
+							echo $r['group_id'] ? '<br>gruppo #' . (int) $r['group_id'] : '';
+						} else {
+							echo '—';
+						}
+						?>
+					</td>
+					<td><strong style="color:<?php echo esc_attr( $colors[ $r['status'] ] ?? '#000' ); ?>"><?php echo esc_html( $labels[ $r['status'] ] ?? $r['status'] ); ?></strong>
+						<?php if ( (int) $r['attempts'] > 1 ) : ?><br><small><?php echo (int) $r['attempts']; ?> tentativi</small><?php endif; ?>
+					</td>
+					<td>
+						<?php echo esc_html( (string) $r['message'] ); ?>
+						<?php if ( LU3G_MU_Log::RETRYING === $r['status'] && $r['next_try'] ) : ?>
+							<br><small>Prossimo tentativo: <?php echo esc_html( wp_date( 'j M, H:i', strtotime( $r['next_try'] . ' UTC' ) ) ); ?></small>
+						<?php endif; ?>
+					</td>
+					<td>
+						<?php if ( in_array( $r['status'], array( LU3G_MU_Log::FAILED, LU3G_MU_Log::RETRYING ), true ) && (int) $r['can_retry'] ) : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<input type="hidden" name="action" value="lu3g_mu_retry">
+								<input type="hidden" name="id" value="<?php echo (int) $r['id']; ?>">
+								<input type="hidden" name="back" value="<?php echo esc_url( $back ); ?>">
+								<?php wp_nonce_field( 'lu3g_mu_retry_' . (int) $r['id'] ); ?>
+								<button type="submit" class="button button-small">Riprova</button>
+							</form>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+		$pages = (int) ceil( $total / $per_page );
+		if ( $pages > 1 ) {
+			echo '<div class="tablenav"><div class="tablenav-pages">';
+			echo paginate_links( // phpcs:ignore WordPress.Security.EscapeOutput
+				array(
+					'base'    => add_query_arg( 'paged', '%#%', $back ),
+					'format'  => '',
+					'current' => $paged,
+					'total'   => $pages,
+				)
+			);
+			echo '</div></div>';
 		}
 	}
 
@@ -135,12 +284,24 @@ final class LU3G_MU_Admin {
 		$c       = LU3G_MU_Settings::credentials();
 		$catalog = LU3G_MU_Settings::catalog();
 		$error   = LU3G_MU_Settings::last_error();
-		$flash   = get_transient( 'lu3g_mu_flash' );
-		delete_transient( 'lu3g_mu_flash' );
+		$flash   = false;
+		if ( ! isset( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$flash = get_transient( 'lu3g_mu_flash' ); // nel Registro lo legge log_page()
+			delete_transient( 'lu3g_mu_flash' );
+		}
 		$post    = admin_url( 'admin-post.php' );
 		?>
 		<div class="wrap">
 			<h1>LU3G MailUp</h1>
+			<?php
+			$tab = isset( $_GET['tab'] ) && 'registro' === $_GET['tab'] ? 'registro' : 'impostazioni'; // phpcs:ignore WordPress.Security.NonceVerification
+			self::tabs( $tab );
+			if ( 'registro' === $tab ) {
+				self::log_page();
+				echo '</div>';
+				return;
+			}
+			?>
 			<p>Collega l'account MailUp del cliente. Poi, in ogni form di Elementor, aggiungi <strong>MailUp</strong> in <em>Azioni dopo l'invio</em>.</p>
 
 			<?php if ( is_array( $flash ) ) : ?>
